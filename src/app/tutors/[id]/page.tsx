@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { Tutor, TutorSlot } from "@/types";
+import { initials, avatarColor } from "@/lib/avatar";
 import BookingForm from "./BookingForm";
 
 export const dynamic = "force-dynamic";
@@ -40,7 +41,14 @@ export default async function TutorPage({
         </Link>
 
         <div className="mt-6 rounded-2xl border border-zinc-200 bg-white p-8 dark:border-zinc-800 dark:bg-zinc-900">
-          <h1 className="text-2xl font-semibold">{tutor.name}</h1>
+          <div className="flex items-center gap-4">
+            <div
+              className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-full text-lg font-semibold ${avatarColor(tutor.name)}`}
+            >
+              {initials(tutor.name)}
+            </div>
+            <h1 className="text-2xl font-semibold">{tutor.name}</h1>
+          </div>
           <p className="mt-3 text-zinc-600 dark:text-zinc-400">{tutor.bio}</p>
           <div className="mt-4 flex flex-wrap gap-2">
             {tutor.subjects.map((subject) => (
