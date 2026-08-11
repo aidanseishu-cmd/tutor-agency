@@ -17,7 +17,7 @@ export default function BookingForm({ slots }: { slots: TutorSlot[] }) {
   const [selectedSlotId, setSelectedSlotId] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [status, setStatus] = useState<"idle" | "submitting" | "confirmed" | "error">("idle");
+  const [status, setStatus] = useState<"idle" | "submitting" | "error">("idle");
   const [errorMessage, setErrorMessage] = useState("");
 
   async function handleSubmit(e: React.FormEvent) {
@@ -27,7 +27,7 @@ export default function BookingForm({ slots }: { slots: TutorSlot[] }) {
     setStatus("submitting");
     setErrorMessage("");
 
-    const res = await fetch("/api/bookings", {
+    const bookingRes = await fetch("/api/bookings", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -37,23 +37,30 @@ export default function BookingForm({ slots }: { slots: TutorSlot[] }) {
       }),
     });
 
-    if (!res.ok) {
-      const data = await res.json().catch(() => ({}));
+    if (!bookingRes.ok) {
+      const data = await bookingRes.json().catch(() => ({}));
       setErrorMessage(data.error ?? "Something went wrong. Please try again.");
       setStatus("error");
       return;
     }
 
-    setStatus("confirmed");
-  }
+    const { booking } = await bookingRes.json();
 
-  if (status === "confirmed") {
-    return (
-      <div className="mt-8 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-300">
-        Booking request received! Payment isn&apos;t wired up yet, so this is
-        just holding your spot for now — we&apos;ll follow up by email.
-      </div>
-    );
+    const checkoutRes = await fetch("/api/checkout", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ booking_id: booking.id }),
+    });
+
+    if (!checkoutRes.ok) {
+      const data = await checkoutRes.json().catch(() => ({}));
+      setErrorMessage(data.error ?? "Couldn't start checkout. Please try again.");
+      setStatus("error");
+      return;
+    }
+
+    const { url } = await checkoutRes.json();
+    window.location.href = url;
   }
 
   return (
@@ -112,7 +119,7 @@ export default function BookingForm({ slots }: { slots: TutorSlot[] }) {
             disabled={status === "submitting"}
             className="rounded-full bg-black px-5 py-2 text-sm font-medium text-white disabled:opacity-50 dark:bg-white dark:text-black"
           >
-            {status === "submitting" ? "Booking…" : "Request this time"}
+            {status === "submitting" ? "Redirecting to payment…" : "Continue to payment"}
           </button>
         </form>
       )}
