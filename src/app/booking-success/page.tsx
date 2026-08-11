@@ -1,6 +1,18 @@
 import Link from "next/link";
 import { stripe } from "@/lib/stripe";
 import { supabaseAdmin } from "@/lib/supabase-admin";
+import { resend, FROM_EMAIL } from "@/lib/resend";
+
+function formatSlot(iso: string) {
+  return new Date(iso).toLocaleString(undefined, {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZoneName: "short",
+  });
+}
 
 export const dynamic = "force-dynamic";
 
@@ -31,7 +43,7 @@ export default async function BookingSuccessPage({
 
   const { data: booking, error: bookingError } = await supabaseAdmin
     .from("bookings")
-    .select("*, tutors(name, meeting_link)")
+    .select("*, tutors(name, meeting_link), tutor_slots(starts_at)")
     .eq("id", bookingId)
     .maybeSingle();
 
@@ -44,17 +56,34 @@ export default async function BookingSuccessPage({
     );
   }
 
+  const tutor = booking.tutors as unknown as {
+    name: string;
+    meeting_link: string;
+  };
+  const slot = booking.tutor_slots as unknown as { starts_at: string };
+
   if (booking.status !== "paid") {
     await supabaseAdmin
       .from("bookings")
       .update({ status: "paid" })
       .eq("id", bookingId);
-  }
 
-  const tutor = booking.tutors as unknown as {
-    name: string;
-    meeting_link: string;
-  };
+    const { error: emailError } = await resend.emails.send({
+      from: FROM_EMAIL,
+      to: booking.student_email,
+      subject: `Booking confirmed with ${tutor.name}`,
+      html: `
+        <p>Hi ${booking.student_name},</p>
+        <p>Your 1-hour session with <strong>${tutor.name}</strong> is confirmed for <strong>${formatSlot(slot.starts_at)}</strong>.</p>
+        ${tutor.meeting_link ? `<p>Join here when it's time: <a href="${tutor.meeting_link}">${tutor.meeting_link}</a></p>` : ""}
+        <p>— TutorHub</p>
+      `,
+    });
+
+    if (emailError) {
+      console.error("Failed to send confirmation email:", emailError);
+    }
+  }
 
   return (
     <Result
