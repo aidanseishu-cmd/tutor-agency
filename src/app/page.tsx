@@ -1,7 +1,16 @@
 import Link from "next/link";
-import { mockTutors } from "@/lib/mock-data";
+import { supabase } from "@/lib/supabase";
+import { Tutor } from "@/types";
 
-export default function Home() {
+export const dynamic = "force-dynamic";
+
+export default async function Home() {
+  const { data: tutors, error } = await supabase
+    .from("tutors")
+    .select("*")
+    .order("created_at", { ascending: true });
+
+  if (error) throw new Error(error.message);
   return (
     <div className="min-h-screen bg-zinc-50 dark:bg-black">
       <header className="border-b border-zinc-200 dark:border-zinc-800">
@@ -32,17 +41,14 @@ export default function Home() {
           Available tutors
         </h2>
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {mockTutors.map((tutor) => (
+          {(tutors as Tutor[])?.map((tutor) => (
             <Link
               key={tutor.id}
               href={`/tutors/${tutor.id}`}
               className="rounded-2xl border border-zinc-200 bg-white p-6 transition hover:shadow-md dark:border-zinc-800 dark:bg-zinc-900"
             >
-              <div className="mb-3 flex items-center justify-between">
+              <div className="mb-3">
                 <span className="font-semibold">{tutor.name}</span>
-                <span className="text-sm text-zinc-500">
-                  ★ {tutor.rating.toFixed(1)}
-                </span>
               </div>
               <p className="mb-4 text-sm text-zinc-600 dark:text-zinc-400">
                 {tutor.bio}

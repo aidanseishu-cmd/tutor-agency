@@ -1,14 +1,19 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { mockTutors } from "@/lib/mock-data";
+import { supabase } from "@/lib/supabase";
+import { Tutor, TutorSlot } from "@/types";
 
-const mockSlots = [
-  "Mon 4:00 PM",
-  "Mon 5:00 PM",
-  "Wed 3:00 PM",
-  "Thu 6:00 PM",
-  "Fri 2:00 PM",
-];
+export const dynamic = "force-dynamic";
+
+function formatSlot(iso: string) {
+  return new Date(iso).toLocaleString(undefined, {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
 
 export default async function TutorPage({
   params,
@@ -16,9 +21,25 @@ export default async function TutorPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const tutor = mockTutors.find((t) => t.id === id);
 
+  const { data: tutor, error: tutorError } = await supabase
+    .from("tutors")
+    .select("*")
+    .eq("id", id)
+    .maybeSingle<Tutor>();
+
+  if (tutorError) throw new Error(tutorError.message);
   if (!tutor) notFound();
+
+  const { data: slots, error: slotsError } = await supabase
+    .from("tutor_slots")
+    .select("*")
+    .eq("tutor_id", id)
+    .eq("is_booked", false)
+    .order("starts_at", { ascending: true })
+    .returns<TutorSlot[]>();
+
+  if (slotsError) throw new Error(slotsError.message);
 
   return (
     <div className="min-h-screen bg-zinc-50 dark:bg-black">
@@ -28,12 +49,7 @@ export default async function TutorPage({
         </Link>
 
         <div className="mt-6 rounded-2xl border border-zinc-200 bg-white p-8 dark:border-zinc-800 dark:bg-zinc-900">
-          <div className="flex items-center justify-between">
-            <h1 className="text-2xl font-semibold">{tutor.name}</h1>
-            <span className="text-sm text-zinc-500">
-              ★ {tutor.rating.toFixed(1)}
-            </span>
-          </div>
+          <h1 className="text-2xl font-semibold">{tutor.name}</h1>
           <p className="mt-3 text-zinc-600 dark:text-zinc-400">{tutor.bio}</p>
           <div className="mt-4 flex flex-wrap gap-2">
             {tutor.subjects.map((subject) => (
@@ -49,21 +65,26 @@ export default async function TutorPage({
             ${(tutor.hourly_rate_cents / 100).toFixed(0)}/hr
           </p>
 
-          <h2 className="mt-8 mb-3 text-lg font-semibold">
-            Pick a time
-          </h2>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            {mockSlots.map((slot) => (
-              <button
-                key={slot}
-                className="rounded-lg border border-zinc-200 px-4 py-3 text-sm font-medium transition hover:border-black dark:border-zinc-700 dark:hover:border-white"
-              >
-                {slot}
-              </button>
-            ))}
-          </div>
+          <h2 className="mt-8 mb-3 text-lg font-semibold">Pick a time</h2>
+          {slots && slots.length > 0 ? (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {slots.map((slot) => (
+                <button
+                  key={slot.id}
+                  className="rounded-lg border border-zinc-200 px-4 py-3 text-sm font-medium transition hover:border-black dark:border-zinc-700 dark:hover:border-white"
+                >
+                  {formatSlot(slot.starts_at)}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <p className="text-sm text-zinc-500">
+              No open times right now — check back soon.
+            </p>
+          )}
           <p className="mt-4 text-xs text-zinc-500">
-            Booking + payment coming next — this is a placeholder slot picker.
+            Booking + payment coming next — slot buttons aren&apos;t wired up
+            yet.
           </p>
         </div>
       </div>
