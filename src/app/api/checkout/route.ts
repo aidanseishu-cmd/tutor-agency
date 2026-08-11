@@ -49,7 +49,7 @@ export async function POST(request: NextRequest) {
     ],
     customer_email: booking.student_email,
     success_url: `${origin}/booking-success?session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${origin}/tutors/${booking.tutor_id}`,
+    cancel_url: `${origin}/api/bookings/${booking.id}/cancel`,
     metadata: { booking_id: booking.id },
   });
 

@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
+import { withRetry } from "@/lib/with-retry";
 
 export async function POST(request: NextRequest) {
   const body = await request.json();
@@ -13,11 +14,9 @@ export async function POST(request: NextRequest) {
     return Response.json({ error: "Missing required fields" }, { status: 400 });
   }
 
-  const { data: slot, error: slotError } = await supabaseAdmin
-    .from("tutor_slots")
-    .select("*")
-    .eq("id", slot_id)
-    .maybeSingle();
+  const { data: slot, error: slotError } = await withRetry(() =>
+    supabaseAdmin.from("tutor_slots").select("*").eq("id", slot_id).maybeSingle()
+  );
 
   if (slotError) {
     return Response.json({ error: slotError.message }, { status: 500 });
@@ -30,13 +29,15 @@ export async function POST(request: NextRequest) {
   }
 
   // Claim the slot first so two people can't book it at once.
-  const { data: claimed, error: claimError } = await supabaseAdmin
-    .from("tutor_slots")
-    .update({ is_booked: true })
-    .eq("id", slot_id)
-    .eq("is_booked", false)
-    .select()
-    .maybeSingle();
+  const { data: claimed, error: claimError } = await withRetry(() =>
+    supabaseAdmin
+      .from("tutor_slots")
+      .update({ is_booked: true })
+      .eq("id", slot_id)
+      .eq("is_booked", false)
+      .select()
+      .maybeSingle()
+  );
 
   if (claimError) {
     return Response.json({ error: claimError.message }, { status: 500 });
@@ -45,17 +46,19 @@ export async function POST(request: NextRequest) {
     return Response.json({ error: "That time is no longer available" }, { status: 409 });
   }
 
-  const { data: booking, error: bookingError } = await supabaseAdmin
-    .from("bookings")
-    .insert({
-      tutor_id: slot.tutor_id,
-      slot_id: slot.id,
-      student_name: student_name.trim(),
-      student_email: student_email.trim(),
-      status: "pending",
-    })
-    .select()
-    .single();
+  const { data: booking, error: bookingError } = await withRetry(() =>
+    supabaseAdmin
+      .from("bookings")
+      .insert({
+        tutor_id: slot.tutor_id,
+        slot_id: slot.id,
+        student_name: student_name.trim(),
+        student_email: student_email.trim(),
+        status: "pending",
+      })
+      .select()
+      .single()
+  );
 
   if (bookingError) {
     // Release the slot if we failed to record the booking.
