@@ -2,18 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { Tutor, TutorSlot } from "@/types";
+import BookingForm from "./BookingForm";
 
 export const dynamic = "force-dynamic";
-
-function formatSlot(iso: string) {
-  return new Date(iso).toLocaleString(undefined, {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
-}
 
 export default async function TutorPage({
   params,
@@ -65,27 +56,7 @@ export default async function TutorPage({
             ${(tutor.hourly_rate_cents / 100).toFixed(0)}/hr
           </p>
 
-          <h2 className="mt-8 mb-3 text-lg font-semibold">Pick a time</h2>
-          {slots && slots.length > 0 ? (
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {slots.map((slot) => (
-                <button
-                  key={slot.id}
-                  className="rounded-lg border border-zinc-200 px-4 py-3 text-sm font-medium transition hover:border-black dark:border-zinc-700 dark:hover:border-white"
-                >
-                  {formatSlot(slot.starts_at)}
-                </button>
-              ))}
-            </div>
-          ) : (
-            <p className="text-sm text-zinc-500">
-              No open times right now — check back soon.
-            </p>
-          )}
-          <p className="mt-4 text-xs text-zinc-500">
-            Booking + payment coming next — slot buttons aren&apos;t wired up
-            yet.
-          </p>
+          <BookingForm slots={slots ?? []} />
         </div>
       </div>
     </div>
