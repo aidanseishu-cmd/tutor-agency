@@ -9,7 +9,7 @@ export function proxy(request: NextRequest) {
   }
 
   const session = request.cookies.get("admin_session")?.value;
-  if (session !== process.env.ADMIN_PASSWORD) {
+  if (session !== process.env.ADMIN_PASSWORD?.trim()) {
     if (pathname.startsWith("/api/")) {
       return Response.json({ error: "Unauthorized" }, { status: 401 });
     }

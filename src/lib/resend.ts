@@ -6,7 +6,7 @@ let client: Resend | null = null;
 
 function getClient() {
   if (!client) {
-    client = new Resend(process.env.RESEND_API_KEY);
+    client = new Resend(process.env.RESEND_API_KEY?.trim());
   }
   return client;
 }

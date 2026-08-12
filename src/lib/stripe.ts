@@ -6,7 +6,7 @@ let client: Stripe | null = null;
 
 function getClient() {
   if (!client) {
-    client = new Stripe(process.env.STRIPE_SECRET_KEY!);
+    client = new Stripe(process.env.STRIPE_SECRET_KEY!.trim());
   }
   return client;
 }
