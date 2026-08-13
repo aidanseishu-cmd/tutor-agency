@@ -2,28 +2,32 @@ import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { Tutor } from "@/types";
 import { initials, avatarColor } from "@/lib/avatar";
+import { CURRICULUMS, curriculumLabel } from "@/lib/curriculums";
 
 export const dynamic = "force-dynamic";
 
+const TUTOR_PUBLIC_COLUMNS =
+  "id, name, bio, subjects, hourly_rate_cents, photo_url, curriculums, age_ranges, created_at";
+
 const steps = [
   {
-    title: "Find your tutor",
-    body: "Browse subjects, read bios, and pick someone who fits how you learn.",
+    title: "Apply for a tutor",
+    body: "Tell us the curriculum, subject, and age range — we'll find the right fit.",
   },
   {
-    title: "Pick a time",
-    body: "Choose an open slot that works for your schedule.",
+    title: "Get matched",
+    body: "We introduce you to a tutor, who reaches out directly to arrange lessons.",
   },
   {
-    title: "Join your session",
-    body: "Pay securely, then meet on Zoom or Google Meet at the scheduled time.",
+    title: "Pay per session",
+    body: "After each lesson happens, you get a simple payment link — no upfront cost.",
   },
 ];
 
 export default async function Home() {
   const { data: tutors, error } = await supabase
     .from("tutors")
-    .select("*")
+    .select(TUTOR_PUBLIC_COLUMNS)
     .order("created_at", { ascending: true });
 
   if (error) throw new Error(error.message);
@@ -32,11 +36,18 @@ export default async function Home() {
       <header className="border-b border-zinc-200 dark:border-zinc-800">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-5">
           <span className="text-lg font-semibold tracking-tight">TutorHub</span>
+          <nav className="hidden items-center gap-5 text-sm text-zinc-600 dark:text-zinc-400 sm:flex">
+            {CURRICULUMS.map((c) => (
+              <Link key={c.slug} href={`/curriculum/${c.slug}`} className="hover:underline">
+                {c.label}
+              </Link>
+            ))}
+          </nav>
           <Link
-            href="#tutors"
+            href="/apply"
             className="rounded-full bg-black px-4 py-2 text-sm font-medium text-white dark:bg-white dark:text-black"
           >
-            Find a tutor
+            Apply now
           </Link>
         </div>
       </header>
@@ -46,9 +57,9 @@ export default async function Home() {
           Learn faster with a tutor who gets you
         </h1>
         <p className="mx-auto mt-4 max-w-xl text-lg text-zinc-600 dark:text-zinc-400">
-          Book vetted, one-on-one tutors for math, coding, languages, and
-          test prep. Pick a time, pay securely, and join your session on
-          Zoom or Google Meet.
+          Apply for a vetted, one-on-one tutor across IB, A-Level, IGCSE, and
+          GCSE curriculums. We match you with the right tutor, who arranges
+          lessons directly with you.
         </p>
       </section>
 
@@ -88,7 +99,7 @@ export default async function Home() {
               <p className="mb-4 text-sm text-zinc-600 dark:text-zinc-400">
                 {tutor.bio}
               </p>
-              <div className="mb-4 flex flex-wrap gap-2">
+              <div className="mb-2 flex flex-wrap gap-2">
                 {tutor.subjects.map((subject) => (
                   <span
                     key={subject}
@@ -98,6 +109,18 @@ export default async function Home() {
                   </span>
                 ))}
               </div>
+              {tutor.curriculums.length > 0 && (
+                <div className="mb-4 flex flex-wrap gap-2">
+                  {tutor.curriculums.map((c) => (
+                    <span
+                      key={c}
+                      className="rounded-full bg-sky-100 px-3 py-1 text-xs font-medium text-sky-700 dark:bg-sky-950 dark:text-sky-300"
+                    >
+                      {curriculumLabel(c)}
+                    </span>
+                  ))}
+                </div>
+              )}
               <span className="text-sm font-medium">
                 ${(tutor.hourly_rate_cents / 100).toFixed(0)}/hr
               </span>
@@ -108,8 +131,8 @@ export default async function Home() {
 
       <footer className="border-t border-zinc-200 dark:border-zinc-800">
         <div className="mx-auto max-w-5xl px-6 py-8 text-sm text-zinc-500">
-          © {new Date().getFullYear()} TutorHub. All sessions are 1-on-1 and
-          booked directly through this site.
+          © {new Date().getFullYear()} TutorHub. One-on-one tutoring across
+          IB, A-Level, IGCSE, and GCSE.
         </div>
       </footer>
     </div>

@@ -3,22 +3,27 @@ import { supabaseAdmin } from "@/lib/supabase-admin";
 
 export async function POST(request: NextRequest) {
   const body = await request.json();
-  const { name, bio, subjects, hourly_rate_cents, meeting_link } = body as {
-    name?: string;
-    bio?: string;
-    subjects?: string;
-    hourly_rate_cents?: number;
-    meeting_link?: string;
-  };
+  const { name, email, bio, subjects, hourly_rate_cents, meeting_link, curriculums, age_ranges } =
+    body as {
+      name?: string;
+      email?: string;
+      bio?: string;
+      subjects?: string;
+      hourly_rate_cents?: number;
+      meeting_link?: string;
+      curriculums?: string[];
+      age_ranges?: string[];
+    };
 
-  if (!name?.trim() || !hourly_rate_cents) {
-    return Response.json({ error: "Name and rate are required" }, { status: 400 });
+  if (!name?.trim() || !email?.trim() || !hourly_rate_cents) {
+    return Response.json({ error: "Name, email, and rate are required" }, { status: 400 });
   }
 
   const { data, error } = await supabaseAdmin
     .from("tutors")
     .insert({
       name: name.trim(),
+      email: email.trim(),
       bio: bio?.trim() ?? "",
       subjects: (subjects ?? "")
         .split(",")
@@ -26,6 +31,8 @@ export async function POST(request: NextRequest) {
         .filter(Boolean),
       hourly_rate_cents,
       meeting_link: meeting_link?.trim() ?? "",
+      curriculums: curriculums ?? [],
+      age_ranges: age_ranges ?? [],
     })
     .select()
     .single();

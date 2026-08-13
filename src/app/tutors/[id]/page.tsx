@@ -1,11 +1,15 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { supabase } from "@/lib/supabase";
-import { Tutor, TutorSlot } from "@/types";
+import { Tutor } from "@/types";
 import { initials, avatarColor } from "@/lib/avatar";
-import BookingForm from "./BookingForm";
+import { curriculumLabel } from "@/lib/curriculums";
+import ApplicationForm from "@/components/ApplicationForm";
 
 export const dynamic = "force-dynamic";
+
+const TUTOR_PUBLIC_COLUMNS =
+  "id, name, bio, subjects, hourly_rate_cents, photo_url, curriculums, age_ranges, created_at";
 
 export default async function TutorPage({
   params,
@@ -16,22 +20,12 @@ export default async function TutorPage({
 
   const { data: tutor, error: tutorError } = await supabase
     .from("tutors")
-    .select("*")
+    .select(TUTOR_PUBLIC_COLUMNS)
     .eq("id", id)
     .maybeSingle<Tutor>();
 
   if (tutorError) throw new Error(tutorError.message);
   if (!tutor) notFound();
-
-  const { data: slots, error: slotsError } = await supabase
-    .from("tutor_slots")
-    .select("*")
-    .eq("tutor_id", id)
-    .eq("is_booked", false)
-    .order("starts_at", { ascending: true })
-    .returns<TutorSlot[]>();
-
-  if (slotsError) throw new Error(slotsError.message);
 
   return (
     <div className="min-h-screen bg-zinc-50 dark:bg-black">
@@ -60,11 +54,27 @@ export default async function TutorPage({
               </span>
             ))}
           </div>
+          {tutor.curriculums.length > 0 && (
+            <div className="mt-2 flex flex-wrap gap-2">
+              {tutor.curriculums.map((c) => (
+                <span
+                  key={c}
+                  className="rounded-full bg-sky-100 px-3 py-1 text-xs font-medium text-sky-700 dark:bg-sky-950 dark:text-sky-300"
+                >
+                  {curriculumLabel(c)}
+                </span>
+              ))}
+            </div>
+          )}
           <p className="mt-4 text-lg font-medium">
             ${(tutor.hourly_rate_cents / 100).toFixed(0)}/hr
           </p>
 
-          <BookingForm slots={slots ?? []} />
+          <ApplicationForm
+            tutorId={tutor.id}
+            tutorSubjects={tutor.subjects}
+            heading={`Apply to work with ${tutor.name}`}
+          />
         </div>
       </div>
     </div>

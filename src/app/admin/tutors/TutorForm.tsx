@@ -3,18 +3,26 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Tutor } from "@/types";
+import { CURRICULUMS, AGE_RANGES } from "@/lib/curriculums";
 
 export default function TutorForm({ tutor }: { tutor?: Tutor }) {
   const router = useRouter();
   const [name, setName] = useState(tutor?.name ?? "");
+  const [email, setEmail] = useState(tutor?.email ?? "");
   const [bio, setBio] = useState(tutor?.bio ?? "");
   const [subjects, setSubjects] = useState(tutor?.subjects?.join(", ") ?? "");
   const [rate, setRate] = useState(
     tutor ? String(tutor.hourly_rate_cents / 100) : ""
   );
   const [meetingLink, setMeetingLink] = useState(tutor?.meeting_link ?? "");
+  const [curriculums, setCurriculums] = useState<string[]>(tutor?.curriculums ?? []);
+  const [ageRanges, setAgeRanges] = useState<string[]>(tutor?.age_ranges ?? []);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+
+  function toggle(list: string[], setList: (v: string[]) => void, value: string) {
+    setList(list.includes(value) ? list.filter((v) => v !== value) : [...list, value]);
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -29,10 +37,13 @@ export default function TutorForm({ tutor }: { tutor?: Tutor }) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         name,
+        email,
         bio,
         subjects,
         hourly_rate_cents: Math.round(parseFloat(rate) * 100),
         meeting_link: meetingLink,
+        curriculums,
+        age_ranges: ageRanges,
       }),
     });
 
@@ -56,6 +67,16 @@ export default function TutorForm({ tutor }: { tutor?: Tutor }) {
           required
           value={name}
           onChange={(e) => setName(e.target.value)}
+          className="w-full rounded-lg border border-zinc-200 bg-transparent px-3 py-2 text-sm dark:border-zinc-700"
+        />
+      </div>
+      <div>
+        <label className="mb-1 block text-sm font-medium">Email</label>
+        <input
+          required
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
           className="w-full rounded-lg border border-zinc-200 bg-transparent px-3 py-2 text-sm dark:border-zinc-700"
         />
       </div>
@@ -101,6 +122,36 @@ export default function TutorForm({ tutor }: { tutor?: Tutor }) {
           placeholder="https://meet.google.com/..."
           className="w-full rounded-lg border border-zinc-200 bg-transparent px-3 py-2 text-sm dark:border-zinc-700"
         />
+      </div>
+      <div>
+        <label className="mb-1 block text-sm font-medium">Curriculums taught</label>
+        <div className="flex flex-wrap gap-3">
+          {CURRICULUMS.map((c) => (
+            <label key={c.slug} className="flex items-center gap-1.5 text-sm">
+              <input
+                type="checkbox"
+                checked={curriculums.includes(c.slug)}
+                onChange={() => toggle(curriculums, setCurriculums, c.slug)}
+              />
+              {c.label}
+            </label>
+          ))}
+        </div>
+      </div>
+      <div>
+        <label className="mb-1 block text-sm font-medium">Age ranges</label>
+        <div className="flex flex-wrap gap-3">
+          {AGE_RANGES.map((range) => (
+            <label key={range} className="flex items-center gap-1.5 text-sm">
+              <input
+                type="checkbox"
+                checked={ageRanges.includes(range)}
+                onChange={() => toggle(ageRanges, setAgeRanges, range)}
+              />
+              {range}
+            </label>
+          ))}
+        </div>
       </div>
       {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
       <button
