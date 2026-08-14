@@ -1,4 +1,5 @@
 import { createClient, SupabaseClient } from "@supabase/supabase-js";
+import { cleanEnv } from "@/lib/clean-env";
 
 // Server-only client — bypasses RLS. Never import this in client components.
 // Created lazily so a missing env var only breaks the request that needs it,
@@ -8,8 +9,8 @@ let client: SupabaseClient | null = null;
 function getClient() {
   if (!client) {
     client = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!.trim(),
-      process.env.SUPABASE_SERVICE_ROLE_KEY!.trim()
+      cleanEnv(process.env.NEXT_PUBLIC_SUPABASE_URL),
+      cleanEnv(process.env.SUPABASE_SERVICE_ROLE_KEY)
     );
   }
   return client;

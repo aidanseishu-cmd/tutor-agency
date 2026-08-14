@@ -1,4 +1,5 @@
 import { Resend } from "resend";
+import { cleanEnv } from "@/lib/clean-env";
 
 // Created lazily so a missing env var only breaks the request that needs it,
 // not the entire build (Next.js evaluates route modules at build time).
@@ -6,7 +7,7 @@ let client: Resend | null = null;
 
 function getClient() {
   if (!client) {
-    client = new Resend(process.env.RESEND_API_KEY?.trim());
+    client = new Resend(cleanEnv(process.env.RESEND_API_KEY));
   }
   return client;
 }

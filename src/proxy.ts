@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { handleTutorAuth } from "@/lib/tutor-proxy";
+import { cleanEnv } from "@/lib/clean-env";
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -11,7 +12,7 @@ export async function proxy(request: NextRequest) {
     }
 
     const session = request.cookies.get("admin_session")?.value;
-    if (session !== process.env.ADMIN_PASSWORD?.trim()) {
+    if (session !== cleanEnv(process.env.ADMIN_PASSWORD)) {
       if (pathname.startsWith("/api/")) {
         return Response.json({ error: "Unauthorized" }, { status: 401 });
       }

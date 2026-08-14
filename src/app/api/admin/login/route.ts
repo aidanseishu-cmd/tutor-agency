@@ -1,9 +1,10 @@
 import { NextRequest } from "next/server";
+import { cleanEnv } from "@/lib/clean-env";
 
 export async function POST(request: NextRequest) {
   const { password } = (await request.json()) as { password?: string };
 
-  if (!password || password !== process.env.ADMIN_PASSWORD?.trim()) {
+  if (!password || password !== cleanEnv(process.env.ADMIN_PASSWORD)) {
     return Response.json({ error: "Incorrect password" }, { status: 401 });
   }
 
